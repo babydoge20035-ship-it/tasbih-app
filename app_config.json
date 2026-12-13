@@ -1,0 +1,27 @@
+{
+  "project_name": "tasbih",
+  "org": "com.mohamed",
+  "app_name": "Tasbih",
+  "version": "1.0.0",
+  "theme": {
+    "primary_color": "#0E7C66",
+    "accent_color": "#C9A227",
+    "background_color": "#08201C",
+    "text_color": "#F2F7F4",
+    "dark": true
+  },
+  "strings": {
+    "title": "Tasbih",
+    "subtitle": "Dhikr counter",
+    "counter_suffix": "of",
+    "tap_hint": "Tap the circle to count",
+    "reset_label": "Reset",
+    "next_label": "Next dhikr",
+    "done_message": "Target reached. May it be accepted."
+  },
+  "dhikr": [
+    { "text": "سُبْحَانَ اللَّهِ", "transliteration": "Subhan Allah", "target": 33 },
+    { "text": "الْحَمْدُ لِلَّهِ", "transliteration": "Alhamdulillah", "target": 33 },
+    { "text": "اللَّهُ أَكْبَرُ", "transliteration": "Allahu Akbar", "target": 34 }
+  ]
+}

@@ -1,0 +1,70 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Read config
+        id: cfg
+        run: |
+          echo "app_name=$(jq -r .app_name app_config.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version app_config.json)" >> "$GITHUB_OUTPUT"
+          echo "slug=$(jq -r .app_name app_config.json | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Android project from app_config.json
+        run: python3 tool/prepare_android.py
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Name the APK
+        run: |
+          APK="build/app/outputs/flutter-apk/${{ steps.cfg.outputs.slug }}-v${{ steps.cfg.outputs.version }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.cfg.outputs.slug }}-v${{ steps.cfg.outputs.version }}-apk
+          path: ${{ env.APK }}
+          if-no-files-found: error
+
+      - name: Publish release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.cfg.outputs.version }}-build${{ github.run_number }}"
+          gh release create "$TAG" "$APK" \
+            --repo "${{ github.repository }}" \
+            --title "${{ steps.cfg.outputs.app_name }} $TAG" \
+            --notes "Release APK built from app_config.json by GitHub Actions run ${{ github.run_number }}."
